@@ -1,7 +1,13 @@
 package main
 
-import "fmt"
+import (
+	"log"
+	"time"
+)
 
 func main() {
-    fmt.Println("SCHEDULER Service Running")
+	for {
+		log.Println("Scheduler tick — enqueue jobs")
+		time.Sleep(10 * time.Second)
+	}
 }
