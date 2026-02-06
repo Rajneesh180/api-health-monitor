@@ -125,21 +125,24 @@ Decouples scheduling from execution, absorbs workload bursts, and isolates persi
 
 ## Repository Structure
 
-\`\`\`
+```
 api-health-monitor/
- ├─ services/
- │   ├─ api/
- │   ├─ scheduler/
- │   ├─ worker/
- │   └─ notifier/
- ├─ internal/
- ├─ docker/
- ├─ terraform/
- ├─ diagrams/
- ├─ docs/
- ├─ README.md
- └─ docker-compose.yml
-\`\`\`
+├── services/
+│   ├── api/
+│   ├── scheduler/
+│   ├── worker/
+│   └── notifier/
+├── internal/
+│   ├── models/
+│   ├── config/
+│   └── utils/
+├── docker/
+├── terraform/
+├── diagrams/
+├── docs/
+├── README.md
+└── docker-compose.yml
+```
 
 ---
 
