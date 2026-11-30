@@ -65,6 +65,7 @@ type Monitor struct {
 	jobs chan job
 	check func(context.Context, Config) ProbeResult
 	workers int
+	storePath string
 }
 
 func NewMonitor(workers int, check func(context.Context, Config) ProbeResult) *Monitor {
@@ -83,6 +84,10 @@ func (m *Monitor) Register(cfg Config) (Endpoint, error) {
 	m.nextID++
 	ep := &Endpoint{ID: fmt.Sprint(m.nextID), Config: cfg, Status: "unknown", NextCheck: time.Now().UTC()}
 	m.endpoints[ep.ID] = ep
+	if err := m.saveLocked(); err != nil {
+		delete(m.endpoints, ep.ID)
+		return Endpoint{}, err
+	}
 	return *ep, nil
 }
 
@@ -95,12 +100,17 @@ func (m *Monitor) List() []Endpoint {
 	return out
 }
 
-func (m *Monitor) Remove(id string) bool {
+func (m *Monitor) Remove(id string) (bool, error) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
-	if _, ok := m.endpoints[id]; !ok { return false }
+	ep, ok := m.endpoints[id]
+	if !ok { return false, nil }
 	delete(m.endpoints, id)
-	return true
+	if err := m.saveLocked(); err != nil {
+		m.endpoints[id] = ep
+		return false, err
+	}
+	return true, nil
 }
 
 func (m *Monitor) Events() []Event {

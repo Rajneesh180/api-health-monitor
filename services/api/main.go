@@ -57,7 +57,11 @@ func routes(m *Monitor, token string) http.Handler {
 		}
 		ep, err := m.Register(cfg)
 		if err != nil {
-			fail(w, http.StatusBadRequest, err.Error())
+			if errors.Is(err, errStorage) {
+				fail(w, http.StatusServiceUnavailable, "configuration storage unavailable")
+			} else {
+				fail(w, http.StatusBadRequest, err.Error())
+			}
 			return
 		}
 		w.Header().Set("Location", "/endpoints/"+ep.ID)
@@ -78,7 +82,12 @@ func routes(m *Monitor, token string) http.Handler {
 		fail(w, http.StatusNotFound, "endpoint not found")
 	}))
 	mux.HandleFunc("DELETE /endpoints/{id}", protected(func(w http.ResponseWriter, r *http.Request) {
-		if !m.Remove(r.PathValue("id")) {
+		removed, err := m.Remove(r.PathValue("id"))
+		if err != nil {
+			fail(w, http.StatusServiceUnavailable, "configuration storage unavailable")
+			return
+		}
+		if !removed {
 			fail(w, http.StatusNotFound, "endpoint not found")
 			return
 		}
@@ -104,6 +113,9 @@ func main() {
 	client := newProbeClient()
 	defer client.CloseIdleConnections()
 	m := NewMonitor(8, Prober{client: client}.Check)
+	storePath := os.Getenv("MONITOR_STORE")
+	if storePath == "" { storePath = "./data/endpoints.json" }
+	if err := m.openStore(storePath); err != nil { log.Fatalf("configuration store: %v", err) }
 	done := make(chan struct{})
 	go func() {
 		defer close(done)

@@ -1,19 +1,12 @@
-
 services:
-  api:
+  monitor:
     build: ./services/api
-    container_name: api_service
     ports:
-      - "8080:8080"
-
-  scheduler:
-    build: ./services/scheduler
-    container_name: scheduler_service
-
-  worker:
-    build: ./services/worker
-    container_name: worker_service
-
-  notifier:
-    build: ./services/notifier
-    container_name: notifier_service
+      - "127.0.0.1:8080:8080"
+    environment:
+      MONITOR_TOKEN: "${MONITOR_TOKEN:?Set MONITOR_TOKEN before starting}"
+    volumes:
+      - monitor-data:/data
+    restart: unless-stopped
+volumes:
+  monitor-data:
