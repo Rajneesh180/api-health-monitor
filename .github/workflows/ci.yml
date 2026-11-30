@@ -23,3 +23,24 @@ jobs:
       - run: go test -race -count=1 -timeout=60s -v ./...
       - run: go test -run '^$' -bench BenchmarkSchedule256 -benchmem -count=3
       - run: go build ./...
+  container:
+    runs-on: ubuntu-latest
+    env:
+      MONITOR_TOKEN: ci-only-fixture-token-not-a-secret
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build and smoke-test persistent Compose service
+        run: |
+          set -eu
+          trap 'docker compose down -v' EXIT
+          docker compose up --build -d
+          curl --retry 15 --retry-connrefused --retry-delay 1 -fsS http://127.0.0.1:8080/health
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8080/endpoints)" = 401
+          curl -fsS -X POST http://127.0.0.1:8080/endpoints \
+            -H "Authorization: Bearer $MONITOR_TOKEN" \
+            -H 'Content-Type: application/json' \
+            -d '{"url":"https://example.invalid/health","interval_seconds":60,"timeout_ms":1000}'
+          docker compose down
+          docker compose up -d
+          curl --retry 15 --retry-connrefused --retry-delay 1 -fsS http://127.0.0.1:8080/health
+          curl -fsS -H "Authorization: Bearer $MONITOR_TOKEN" http://127.0.0.1:8080/endpoints | python3 -c 'import json,sys; rows=json.load(sys.stdin); assert len(rows)==1 and rows[0]["config"]["url"]=="https://example.invalid/health"'
