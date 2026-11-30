@@ -1,0 +1,25 @@
+name: Monitor CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: services/api
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: services/api/go.mod
+          cache: false
+      - run: go vet ./...
+      - run: go test -race -count=1 -timeout=60s -v ./...
+      - run: go test -run '^$' -bench BenchmarkSchedule256 -benchmem -count=3
+      - run: go build ./...
